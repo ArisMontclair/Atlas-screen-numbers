@@ -188,6 +188,23 @@ public class ScreenNumbersForm : Form
             SetWindowPos(f.Handle, new IntPtr(1), f.vx, f.vy, f.vw, f.vh, 0x0010);
             Log("owner set to desktop " + deskHost);
         }
+        else
+        {
+            // Explorer is restarting: wait for the new desktop host, then bind to it.
+            var ownTimer = new System.Windows.Forms.Timer { Interval = 150 };
+            ownTimer.Tick += (s3, e3) =>
+            {
+                IntPtr h2 = FindDesktopHost();
+                if (h2 != IntPtr.Zero)
+                {
+                    ownTimer.Stop();
+                    SetWindowLongPtr(f.Handle, -8, h2);
+                    SetWindowPos(f.Handle, new IntPtr(1), f.vx, f.vy, f.vw, f.vh, 0x0010);
+                    Log("owner set late to desktop " + h2);
+                }
+            };
+            ownTimer.Start();
+        }
         Application.Run(f);
     }
 }
