@@ -205,6 +205,41 @@ public class ScreenNumbersForm : Form
             };
             ownTimer.Start();
         }
+        // Show Desktop (Win+D) can stop raising an owned window after an Explorer restart.
+        // Fallback: while the desktop is in front and no app window is visible, go topmost.
+        int sdTicks = 0;
+        var sdTimer = new System.Windows.Forms.Timer { Interval = 400 };
+        sdTimer.Tick += (s4, e4) =>
+        {
+            try
+            {
+                string fg = f.FgClass();
+                bool desk = (fg == "WorkerW" || fg == "Progman");
+                bool deskState = desk && f.CountAppWindows() == 0;
+                if (deskState)
+                {
+                    sdTicks++;
+                    if (!f.topmostMode && sdTicks >= 2)
+                    {
+                        SetWindowPos(f.Handle, new IntPtr(-1), f.vx, f.vy, f.vw, f.vh, 0x0010 | 0x0040);
+                        f.topmostMode = true;
+                        Log("showdesktop -> topmost");
+                    }
+                }
+                else
+                {
+                    sdTicks = 0;
+                    if (f.topmostMode)
+                    {
+                        SetWindowPos(f.Handle, new IntPtr(1), f.vx, f.vy, f.vw, f.vh, 0x0010);
+                        f.topmostMode = false;
+                        Log("left desktop -> bottom");
+                    }
+                }
+            }
+            catch { }
+        };
+        sdTimer.Start();
         Application.Run(f);
     }
 }
